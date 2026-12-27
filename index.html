@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="strict-origin">
+<title>KEVO Admin</title>
+<style>
+html,body{margin:0;background:#000;color:#f4ecd8;font-family:system-ui,sans-serif;text-align:center}
+main{padding:16px}
+.btn,button{font:inherit;font-size:16px;padding:12px 20px;background:linear-gradient(135deg,#ffe08a,#f2a900);color:#140e00;font-weight:700;border:0;border-radius:10px 3px;cursor:pointer;text-decoration:none;display:inline-block}
+button:disabled{opacity:.5}
+.box{max-width:400px;margin:14px auto;padding:16px;border:1px solid #6b5220;border-radius:18px 4px;background:#0d0b07}
+input{display:block;box-sizing:border-box;width:100%;margin:8px 0;padding:12px;font:inherit;font-size:16px;direction:ltr;text-align:center;background:#000;color:#f4ecd8;border:1px solid #3d3218;border-radius:10px 3px}
+.link{background:none;color:#ffcf4d;font-weight:400;padding:8px}
+#g{display:flex;justify-content:center;margin:24px 0}
+</style>
+</head>
+<body>
+<main>
+<h2>KEVO Codes</h2>
+<p id="msg" role="status">لحظة...</p>
+<div id="g"></div>
+<div id="list"></div>
+</main>
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script>
+var API='https://script.google.com/macros/s/AKfycbyOKmnNLiHnFAAFaNbDu-tRU3nocT_xERuoT3x6K4OF8bQaSElMBizRIef1bft9W1D9/exec';
+var token=sessionStorage.getItem('t'), clientId;
+var msg=document.getElementById('msg'), list=document.getElementById('list'), g=document.getElementById('g');
+
+function call(name,args){
+  return fetch(API+'?api='+name,{method:'POST',credentials:'omit',body:JSON.stringify(args||[])}).then(function(r){return r.json()});
+}
+function el(tag,text,attrs){
+  var e=document.createElement(tag);
+  if(text)e.textContent=text;
+  for(var k in attrs||{})e.setAttribute(k,attrs[k]);
+  return e;
+}
+function fail(){msg.textContent='صار خلل، حدّث الصفحة.'}
+
+function signIn(note){
+  token=null;sessionStorage.removeItem('t');list.textContent='';
+  msg.textContent=note||'سجّل دخولك بحساب المتجر';
+  if(!window.google){setTimeout(function(){signIn(note)},200);return}
+  google.accounts.id.initialize({client_id:clientId,callback:function(r){
+    token=r.credential;sessionStorage.setItem('t',token);g.textContent='';start();
+  }});
+  google.accounts.id.renderButton(g,{theme:'filled_black',size:'large',locale:'ar'});
+}
+
+function start(){
+  var q=new URLSearchParams(location.search), code=q.get('code'), state=q.get('state');
+  if(q.get('error'))history.replaceState(null,'',location.pathname);
+  msg.textContent='لحظة...';
+  if(!code||!state){load();return}
+  call('adm_link',[token,code,state]).then(function(r){
+    if(r.error&&r.error.indexOf('غير مسموح')===0){signIn(r.error);return}
+    history.replaceState(null,'',location.pathname);
+    load(r.msg||r.error);
+  },fail);
+}
+
+function load(note){
+  call('adm_list',[token]).then(function(r){
+    if(r.error){signIn(r.error);return}
+    msg.textContent=note||'';
+    render(r);
+  },fail);
+}
+
+function render(r){
+  list.textContent='';
+  var top=el('p');
+  top.appendChild(el('a','+ ربط إيميل جديد',{'class':'btn',href:r.auth}));
+  list.appendChild(top);
+  list.appendChild(el('p','المربوطة: '+r.accounts.length));
+  r.accounts.forEach(function(a){list.appendChild(card(a))});
+  var out=el('button','خروج',{'class':'link'});
+  out.onclick=function(){google.accounts.id.disableAutoSelect();signIn()};
+  list.appendChild(out);
+}
+
+function card(a){
+  var box=el('div','',{'class':'box'});
+  var p=el('p');p.appendChild(el('b',a.names||'ما هو في جدول المنتجات',{dir:'auto'}));box.appendChild(p);
+  box.appendChild(el('p',a.email,{dir:'ltr'}));
+  var test=el('button','جرّب الكود',{'class':'link'});
+  var u=el('input','',{placeholder:'اسم المستخدم',autocomplete:'off'});u.value=a.user;
+  var w=el('input','',{type:'password',autocomplete:'new-password',placeholder:a.hasPass?'كلمة المرور محفوظة، اكتب لتغييرها':'كلمة المرور'});
+  var save=el('button','حفظ');
+  var s=el('p','',{role:'status'});
+  function run(btn,name,args){
+    btn.disabled=true;s.textContent='لحظة...';
+    call(name,[token].concat(args)).then(function(r){
+      btn.disabled=false;
+      if(r.error&&r.error.indexOf('غير مسموح')===0){signIn('انتهت الجلسة، سجّل دخولك مرة ثانية');return}
+      s.textContent=r.msg||r.error;
+    },function(){btn.disabled=false;s.textContent='ما تم، حاول مرة ثانية.'});
+  }
+  test.onclick=function(){run(test,'adm_test',[a.email])};
+  save.onclick=function(){run(save,'adm_save',[a.email,u.value,w.value])};
+  [test,u,w,save,s].forEach(function(e){box.appendChild(e)});
+  return box;
+}
+
+call('adm_config').then(function(r){
+  clientId=r.clientId;
+  if(token){start()}else{signIn()}
+},fail);
+</script>
+</body>
+</html>
