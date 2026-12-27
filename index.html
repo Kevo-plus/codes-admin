@@ -60,7 +60,7 @@ function signIn(note){
   google.accounts.id.initialize({client_id:clientId,callback:function(r){
     token=r.credential;sessionStorage.setItem('t',token);g.textContent='';start();
   }});
-  google.accounts.id.renderButton(g,{theme:'filled_black',size:'large',locale:'ar'});
+  google.accounts.id.renderButton(g,{theme:'filled_black',size:'large',locale:document.documentElement.lang||'ar'});
 }
 
 function start(){
@@ -132,7 +132,7 @@ function shown(a){
 
 function apply(items,btn){
   var names=items.map(function(a){return '• '+(a.names||a.email)}).join('\n');
-  if(!confirm('بتنحفظ معلومات الملف مكان المحفوظة في:\n'+names))return;
+  if(!confirm((document.documentElement.lang==='en'?'The file values will replace the saved ones for:\n':'بتنحفظ معلومات الملف مكان المحفوظة في:\n')+names))return;
   btn.disabled=true;msg.textContent='لحظة...';
   call('adm_apply',[token,items.map(function(a){return a.email})]).then(function(r){
     if(denied(r))return;
@@ -193,7 +193,7 @@ function hideable(label,value,into){
   var i=el('input','',{'aria-label':label,placeholder:'ما انضاف',autocomplete:'off',spellcheck:'false'});
   i.value=value||'';i.readOnly=true;i.style.webkitTextSecurity='disc';
   var see=el('button','إظهار',{'class':'off'});
-  see.onclick=function(){var hide=see.textContent==='إخفاء';i.style.webkitTextSecurity=hide?'disc':'none';see.textContent=hide?'إظهار':'إخفاء'};
+  see.onclick=function(){var hide=i.style.webkitTextSecurity==='none';i.style.webkitTextSecurity=hide?'disc':'none';see.textContent=hide?'إظهار':'إخفاء'};
   var copy=el('button','نسخ',{'class':'off'});
   copy.onclick=function(){
     navigator.clipboard.writeText(i.value).then(function(){copy.textContent='تم'},function(){i.style.webkitTextSecurity='none';see.textContent='إخفاء';i.select();copy.textContent='انسخ يدويًا'});
@@ -255,5 +255,6 @@ var saved=localStorage.getItem('cid');
   if(token){start()}else{signIn()}
 },fail);
 </script>
+<script src="https://codes.kevoplus.com/kevo-ui.js"></script>
 </body>
 </html>
