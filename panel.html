@@ -29,6 +29,12 @@ small{display:block;margin-top:8px;color:#a49c88}
 .row button{padding:8px 10px;font-size:14px}
 [hidden]{display:none!important}
 #g{display:flex;justify-content:center;margin:24px 0}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:1100px;margin:14px auto}
+.grid .box{max-width:none;margin:0}
+.count{color:#a49c88;margin:8px 0}
+.data-tools.tools{max-width:560px}
+@media(max-width:860px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -152,32 +158,48 @@ function plainRow(label,value,into){
   x.row.querySelectorAll('button').forEach(function(b){b.disabled=true});
 }
 
+// رقم النسخة قدام الاسم لما تتكرر اللعبة (مثل Black Ops 3 1 و 2)
+function title(a){
+  var same=accounts.concat(unlinked).filter(function(x){return x.names===a.names});
+  // كلمة «خاص» تنعرض تحت الاسم، فنشيلها منه
+  var name=a.names.replace(/(^|\s)خاص(?=\s|$)/g,' ').replace(/\s+/g,' ').trim();
+  if(same.length<2)return name;
+  var nums=same.every(function(x){return x.num});
+  return name+' '+(nums?a.num:same.indexOf(a)+1);
+}
+
 function dataCard(a){
   var box=el('div','',{'class':'box'});
-  var p=el('p');p.appendChild(el('b',a.names||'غير مستخدم',{dir:'auto'}));box.appendChild(p);
-  if(a.names)p.appendChild(el('small',isPrivate(a)?'خاص':'مشترك'));
-  if(a.num&&accounts.concat(unlinked).filter(function(x){return x.names===a.names}).length>1)p.appendChild(el('small','رقم '+a.num));
+  var p=el('p');p.appendChild(el('b',a.names?title(a):'غير مستخدم',{dir:'auto'}));box.appendChild(p);
+  if(a.names)box.appendChild(el('small',isPrivate(a)?'خاص':'مشترك'));
   plainRow('الإيميل',a.email,box);
   plainRow('اسم المستخدم',a.user,box);
   plainRow('كلمة المرور',a.pass,box);
   return box;
 }
 
+function grid(items,into){
+  var g=el('div','',{'class':'grid'});
+  items.forEach(function(a){g.appendChild(dataCard(a))});
+  into.appendChild(g);
+}
+
 function fillData(body){
   body.textContent='';
   var all=accounts.concat(unlinked);
-  var used=all.filter(function(a){return a.names&&filter!=='spare'&&shown(a)});
-  used.sort(function(x,y){return isPrivate(y)-isPrivate(x)||x.names.localeCompare(y.names)});
+  var named=all.filter(function(a){return a.names}), priv=named.filter(isPrivate).length;
+  body.appendChild(el('p',named.length+' حساب: مشترك '+(named.length-priv)+'، خاص '+priv+'. وغير مستخدم: '+(all.length-named.length),{'class':'count'}));
+  var used=named.filter(function(a){return filter!=='spare'&&shown(a)});
+  used.sort(function(x,y){return isPrivate(y)-isPrivate(x)||x.names.localeCompare(y.names)||(x.num||0)-(y.num||0)});
   var free=all.filter(function(a){return !a.names&&(filter==='all'||filter==='spare')&&a.email.toLowerCase().indexOf(query)!==-1});
-  used.forEach(function(a){body.appendChild(dataCard(a))});
-  if(free.length)body.appendChild(el('h3','إيميلات غير مستخدمة ('+free.length+')'));
-  free.forEach(function(a){body.appendChild(dataCard(a))});
+  if(used.length)grid(used,body);
+  if(free.length){body.appendChild(el('h3','إيميلات غير مستخدمة ('+free.length+')'));grid(free,body)}
   if(!used.length&&!free.length)body.appendChild(el('p','—'));
 }
 
 function renderData(){
   list.textContent='';
-  var tools=el('div','',{'class':'tools'});
+  var tools=el('div','',{'class':'tools data-tools'});
   var re=el('button','تحديث');re.onclick=function(){load()};
   tools.appendChild(re);
   var q=el('input','',{type:'search',placeholder:'ابحث باسم اللعبة أو الإيميل','aria-label':'بحث'});q.value=query;
