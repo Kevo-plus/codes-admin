@@ -24,7 +24,7 @@ iframe{flex:1;width:100%;border:0}
 <button data-p="d">بيانات الحسابات</button>
 </nav>
 <script>
-var URLS={c:'https://codes.kevoplus.com/',a:'./',d:'./'},EN={c:'Customer page',a:'Admin page',d:'Account data'},frames={},now;
+var URLS={c:'https://codes.kevoplus.com/',a:'./',d:'./?view=data'},EN={c:'Customer page',a:'Admin page',d:'Account data'},frames={},now;
 var buttons=[].slice.call(document.querySelectorAll('[data-p]'));
 var AR={};buttons.forEach(function(b){AR[b.dataset.p]=b.textContent});
 function look(){
@@ -34,17 +34,10 @@ function look(){
   document.documentElement.dir=l==='en'?'ltr':'rtl';document.documentElement.lang=l;
   buttons.forEach(function(b){b.textContent=(l==='en'?EN:AR)[b.dataset.p]});
 }
-// تبويب البيانات: نفس صفحة الإدارة للمشاهدة بس، بدون أزرار التعديل
-function viewOnly(f){
-  var d=f.contentDocument,s=d.createElement('style');
-  s.textContent='.box>a,.box>button,.box>input,.box>.issue,.box>.fine,.box>p[role=status],.row button:nth-of-type(3),.tools>a.btn,.tools>a.btn+button:not(.off){display:none!important}';
-  d.head.appendChild(s);
-}
 function show(k){
   if(!frames[k]){
     var f=document.createElement('iframe');
     f.title=AR[k];f.allow='clipboard-write; identity-credentials-get';
-    if(k==='d')f.onload=function(){viewOnly(f)};
     f.src=URLS[k];frames[k]=f;document.body.appendChild(f);
   }
   now=k;
