@@ -96,8 +96,9 @@ function refresh(note){
   if(busy)return;
   busy=true;checked=false;msg.textContent='أفحص كل الإيميلات، تاخذ أقل من دقيقة...';
   call('adm_fill',[token]).then(function(r){
-    var f=r.filled||{};
-    accounts.concat(unlinked).forEach(function(a){var v=f[a.email.toLowerCase()];if(v){a.user=v.user;a.pass=v.pass}});
+    var f=r.filled||{},n=r.nums||{};
+    accounts.concat(unlinked).forEach(function(a){var k=a.email.toLowerCase(),v=f[k];if(v){a.user=v.user;a.pass=v.pass}if(n[k])a.num=n[k]});
+    render();
   },function(){}).then(function(){return call('adm_check',[token])}).then(function(r){
     busy=false;
     if(denied(r))return;
@@ -206,6 +207,7 @@ function hideable(label,value,into){
 function card(a){
   var c=a.check, box=el('div','',{'class':'box'});
   var p=el('p');p.appendChild(el('b',a.names||'ما هو في جدول المنتجات',{dir:'auto'}));box.appendChild(p);
+  if(a.num&&accounts.concat(unlinked).filter(function(x){return x.names===a.names}).length>1)p.appendChild(el('small','رقم '+a.num));
   hideable('الإيميل',a.email,box);
   var test=el('button','جرّب الكود',{'class':'link'});
   var save=el('button','حفظ');save.hidden=true;
