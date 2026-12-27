@@ -95,7 +95,10 @@ function load(note){
 function refresh(note){
   if(busy)return;
   busy=true;checked=false;msg.textContent='أفحص كل الإيميلات، تاخذ أقل من دقيقة...';
-  call('adm_check',[token]).then(function(r){
+  call('adm_fill',[token]).then(function(r){
+    var f=r.filled||{};
+    accounts.concat(unlinked).forEach(function(a){var v=f[a.email.toLowerCase()];if(v){a.user=v.user;a.pass=v.pass}});
+  },function(){}).then(function(){return call('adm_check',[token])}).then(function(r){
     busy=false;
     if(denied(r))return;
     if(r.error){msg.textContent=r.error;return}
@@ -244,8 +247,9 @@ function card(a){
   return box;
 }
 
-call('adm_config').then(function(r){
-  clientId=r.clientId;
+var saved=localStorage.getItem('cid');
+(saved?Promise.resolve({clientId:saved}):call('adm_config')).then(function(r){
+  clientId=r.clientId;localStorage.setItem('cid',clientId);
   if(token){start()}else{signIn()}
 },fail);
 </script>
