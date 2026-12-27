@@ -24,7 +24,7 @@ iframe{flex:1;width:100%;border:0}
 <button data-p="d">بيانات الحسابات</button>
 </nav>
 <script>
-var URLS={c:'https://codes.kevoplus.com/',a:'./',d:'./?view=data'},EN={c:'Customer page',a:'Admin page',d:'Account data'},frames={},now;
+var URLS={c:'https://codes.kevoplus.com/',a:'panel.html',d:'panel.html?view=data'},EN={c:'Customer page',a:'Admin page',d:'Account data'},frames={},now;
 var buttons=[].slice.call(document.querySelectorAll('[data-p]'));
 var AR={};buttons.forEach(function(b){AR[b.dataset.p]=b.textContent});
 function look(){
@@ -49,6 +49,10 @@ buttons.forEach(function(b){b.onclick=function(){show(b.dataset.p)}});
 addEventListener('storage',look);
 look();
 var last;try{last=sessionStorage.getItem('tab')}catch(e){}
+// الرجوع من قوقل بعد ربط إيميل: نمرر الرد لصفحة الإدارة
+var q=new URLSearchParams(location.search);
+if(q.get('code')||q.get('error')){URLS.a+=location.search;last='a';history.replaceState(null,'',location.pathname)}
+else if(q.get('view')==='data')last='d';
 show(URLS[last]?last:'c');
 </script>
 </body>
