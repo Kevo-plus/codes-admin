@@ -205,15 +205,6 @@ function card(a){
   var c=a.check, box=el('div','',{'class':'box'});
   var p=el('p');p.appendChild(el('b',a.names||'ما هو في جدول المنتجات',{dir:'auto'}));box.appendChild(p);
   hideable('الإيميل',a.email,box);
-  issues(a).forEach(function(t){box.appendChild(el('p',t,{'class':'issue',dir:'auto'}))});
-  if(c&&!issues(a).length)box.appendChild(el('p','مطابق للملف ✅',{'class':'fine'}));
-  if(c&&c.broken)box.appendChild(el('a','أعد ربطه',{'class':'btn',href:auth}));
-  if(differs(a)){
-    var use=el('button','اعتمد اللي في الملف');
-    use.onclick=function(){apply([a],use)};
-    box.appendChild(use);
-  }
-  if(c&&c.file)box.appendChild(el('a','افتح الملف للتعديل',{'class':'link',href:'https://docs.google.com/document/d/'+c.file+'/edit',target:'_blank',rel:'noopener'}));
   var test=el('button','جرّب الكود',{'class':'link'});
   var save=el('button','حفظ');save.hidden=true;
   function field(label,value){
@@ -240,6 +231,15 @@ function card(a){
   test.onclick=function(){run(test,'adm_test',[a.email])};
   save.onclick=function(){run(save,'adm_save',[a.email,u.value,w.value,f?f.value:''])};
   [save,test,s].forEach(function(e){box.appendChild(e)});
+  issues(a).forEach(function(t){box.appendChild(el('p',t,{'class':'issue',dir:'auto'}))});
+  if(c&&!issues(a).length)box.appendChild(el('p','مطابق للملف ✅',{'class':'fine'}));
+  if(c&&c.broken)box.appendChild(el('a','أعد ربطه',{'class':'btn',href:auth}));
+  if(differs(a)){
+    var use=el('button','اعتمد اللي في الملف');
+    use.onclick=function(){apply([a],use)};
+    box.appendChild(use);
+  }
+  if(c&&c.file)box.appendChild(el('a','افتح الملف للتعديل',{'class':'link',href:'https://docs.google.com/document/d/'+c.file+'/edit',target:'_blank',rel:'noopener'}));
   return box;
 }
 
