@@ -200,7 +200,7 @@ function render(){
   var tools=el('div','',{'class':'tools'});
   var re=el('button','حدّث الكل');re.onclick=function(){refresh()};
   tools.appendChild(re);
-  tools.appendChild(el('a','+ ربط إيميل جديد',{'class':'btn',href:auth}));
+  tools.appendChild(el('a','+ ربط إيميل جديد',{'class':'btn',href:auth,target:'_top'}));
   var diff=accounts.filter(differs);
   if(diff.length){
     var all=el('button','اعتمد اللي في الملفات ('+diff.length+')');
@@ -272,7 +272,7 @@ function spareCard(a){
     x.input.placeholder='غير متوفر';
     x.row.querySelectorAll('button').forEach(function(b){b.disabled=true});
   });
-  box.appendChild(el('a','اربط الإيميل',{'class':'link',href:auth}));
+  box.appendChild(el('a','اربط الإيميل',{'class':'link',href:auth,target:'_top'}));
   return box;
 }
 
@@ -308,11 +308,11 @@ function card(a){
   }
   test.onclick=function(){run(test,'adm_test',[a.email])};
   save.onclick=function(){run(save,'adm_save',[a.email,u.value,w.value,f?f.value:''])};
-  if(a.unlinked)test=el('a','اربط الإيميل',{'class':'link',href:auth});
+  if(a.unlinked)test=el('a','اربط الإيميل',{'class':'link',href:auth,target:'_top'});
   [save,test,s].forEach(function(e){box.appendChild(e)});
   issues(a).forEach(function(t){box.appendChild(el('p',t,{'class':'issue',dir:'auto'}))});
   if(c&&!issues(a).length)box.appendChild(el('p','مطابق للملف ✅',{'class':'fine'}));
-  if(c&&c.broken)box.appendChild(el('a','أعد ربطه',{'class':'btn',href:auth}));
+  if(c&&c.broken)box.appendChild(el('a','أعد ربطه',{'class':'btn',href:auth,target:'_top'}));
   if(differs(a)){
     var use=el('button','اعتمد اللي في الملف');
     use.onclick=function(){apply([a],use)};
