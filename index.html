@@ -13,7 +13,14 @@ main{padding:16px}
 button:disabled{opacity:.5}
 .box{max-width:400px;margin:14px auto;padding:16px;border:1px solid #6b5220;border-radius:18px 4px;background:#0d0b07}
 input{display:block;box-sizing:border-box;width:100%;margin:8px 0;padding:12px;font:inherit;font-size:16px;direction:ltr;text-align:center;background:#000;color:#f4ecd8;border:1px solid #3d3218;border-radius:10px 3px}
-.link{background:none;color:#ffcf4d;font-weight:400;padding:8px}
+.link{background:none;display:inline-block;color:#ffcf4d;font-weight:400;padding:8px}
+h3{margin:22px 0 4px;color:#ffcf4d}
+.tools{max-width:400px;margin:0 auto}
+.tools .btn,.tools button{margin:4px}
+.tools input{direction:rtl}
+button.off{background:none;border:1px solid #6b5220;color:#f4ecd8;font-weight:400}
+.issue{color:#ff9d7a;margin:4px 0}
+.fine{color:#9be29b;margin:4px 0}
 #g{display:flex;justify-content:center;margin:24px 0}
 </style>
 </head>
@@ -63,46 +70,147 @@ function start(){
   },fail);
 }
 
+var accounts=[], unlinked=[], auth='', checked=false, busy=false, filter='all', query='';
+
+function denied(r){
+  if(r.error&&r.error.indexOf('غير مسموح')===0){signIn('انتهت الجلسة، سجّل دخولك مرة ثانية');return true}
+  return false;
+}
+
 function load(note){
   call('adm_list',[token]).then(function(r){
     if(r.error){signIn(r.error);return}
+    accounts=r.accounts;auth=r.auth;unlinked=[];checked=false;
     msg.textContent=note||'';
-    render(r);
+    render();refresh(note);
   },fail);
 }
 
-function render(r){
+function refresh(note){
+  if(busy)return;
+  busy=true;checked=false;msg.textContent='أفحص كل الإيميلات، تاخذ أقل من دقيقة...';
+  call('adm_check',[token]).then(function(r){
+    busy=false;
+    if(denied(r))return;
+    if(r.error){msg.textContent=r.error;return}
+    var by={};r.accounts.forEach(function(c){by[c.email]=c});
+    accounts.forEach(function(a){a.check=by[a.email]});
+    unlinked=r.unlinked;checked=true;
+    msg.textContent=note||'';
+    render();
+  },function(){busy=false;msg.textContent='ما تم الفحص، اضغط «حدّث الكل» مرة ثانية.'});
+}
+
+function issues(a){
+  var c=a.check, out=[];
+  if(!c)return out;
+  if(c.broken)out.push('انفصل ربط الإيميل، أعد ربطه');
+  if(c.unchecked)out.push('ما قدرت أفحص الربط، حدّث مرة ثانية');
+  if(c.newUser)out.push('اسم المستخدم في الملف غير: '+c.newUser);
+  if(c.newPass)out.push('كلمة المرور في الملف غير المحفوظة');
+  if(c.unread)out.push(c.file?'ما انقرأ الملف، تأكد من اسم المستخدم وكلمة المرور فيه':'ما له ملف، حط رابطه');
+  if(c.missing)out.push('ناقص اسم المستخدم أو كلمة المرور');
+  return out;
+}
+function differs(a){return a.check&&(a.check.newUser||a.check.newPass)}
+function isPrivate(a){return /(^|[^ء-ي])خاص($|[^ء-ي])/.test(a.names)}
+function shown(a){
+  if(filter==='shared'&&isPrivate(a))return false;
+  if(filter==='private'&&!isPrivate(a))return false;
+  return (a.names+' '+a.email).toLowerCase().indexOf(query)!==-1;
+}
+
+function apply(items,btn){
+  var names=items.map(function(a){return '• '+(a.names||a.email)}).join('\n');
+  if(!confirm('بتنحفظ معلومات الملف مكان المحفوظة في:\n'+names))return;
+  btn.disabled=true;msg.textContent='لحظة...';
+  call('adm_apply',[token,items.map(function(a){return a.email})]).then(function(r){
+    if(denied(r))return;
+    load(r.msg||r.error);
+  },function(){btn.disabled=false;msg.textContent='ما تم، حاول مرة ثانية.'});
+}
+
+function render(){
   list.textContent='';
-  var top=el('p');
-  top.appendChild(el('a','+ ربط إيميل جديد',{'class':'btn',href:r.auth}));
-  list.appendChild(top);
-  list.appendChild(el('p','المربوطة: '+r.accounts.length));
-  r.accounts.forEach(function(a){list.appendChild(card(a))});
+  var tools=el('div','',{'class':'tools'});
+  var re=el('button','حدّث الكل');re.onclick=function(){refresh()};
+  tools.appendChild(re);
+  tools.appendChild(el('a','+ ربط إيميل جديد',{'class':'btn',href:auth}));
+  var diff=accounts.filter(differs);
+  if(diff.length){
+    var all=el('button','اعتمد اللي في الملفات ('+diff.length+')');
+    all.onclick=function(){apply(diff,all)};
+    tools.appendChild(all);
+  }
+  var q=el('input','',{type:'search',placeholder:'ابحث باسم اللعبة أو الإيميل','aria-label':'بحث'});q.value=query;
+  tools.appendChild(q);
+  [['all','الكل'],['shared','مشترك'],['private','خاص']].forEach(function(f){
+    var b=el('button',f[1],{'class':filter===f[0]?'':'off'});
+    b.onclick=function(){filter=f[0];render()};
+    tools.appendChild(b);
+  });
+  list.appendChild(tools);
+  var body=el('div');list.appendChild(body);
+  q.oninput=function(){query=q.value.trim().toLowerCase();fill(body)};
+  fill(body);
   var out=el('button','خروج',{'class':'link'});
   out.onclick=function(){google.accounts.id.disableAutoSelect();signIn()};
   list.appendChild(out);
 }
 
+function fill(body){
+  body.textContent='';
+  var seen=accounts.filter(shown);
+  var need=seen.filter(function(a){return issues(a).length});
+  var rest=seen.filter(function(a){return !issues(a).length});
+  var spare=unlinked.filter(function(e){return e.indexOf(query)!==-1});
+  if(checked){
+    body.appendChild(el('h3','يحتاج منك ('+need.length+')'));
+    if(!need.length)body.appendChild(el('p','كل المربوطة تمام ✅'));
+    need.forEach(function(a){body.appendChild(card(a))});
+    if(spare.length&&filter==='all'){
+      var d=el('details','',{'class':'box'});
+      d.appendChild(el('summary','إيميلات ما انربطت ('+spare.length+')'));
+      spare.forEach(function(e){d.appendChild(el('p',e,{dir:'ltr'}))});
+      d.appendChild(el('a','+ ربط إيميل',{'class':'btn',href:auth}));
+      body.appendChild(d);
+    }
+  }
+  body.appendChild(el('h3',(checked?'تمام':'المربوطة')+' ('+rest.length+')'));
+  rest.forEach(function(a){body.appendChild(card(a))});
+}
+
 function card(a){
-  var box=el('div','',{'class':'box'});
+  var c=a.check, box=el('div','',{'class':'box'});
   var p=el('p');p.appendChild(el('b',a.names||'ما هو في جدول المنتجات',{dir:'auto'}));box.appendChild(p);
   box.appendChild(el('p',a.email,{dir:'ltr'}));
+  issues(a).forEach(function(t){box.appendChild(el('p',t,{'class':'issue',dir:'auto'}))});
+  if(c&&!issues(a).length)box.appendChild(el('p','مطابق للملف ✅',{'class':'fine'}));
+  if(c&&c.broken)box.appendChild(el('a','أعد ربطه',{'class':'btn',href:auth}));
+  if(differs(a)){
+    var use=el('button','اعتمد اللي في الملف');
+    use.onclick=function(){apply([a],use)};
+    box.appendChild(use);
+  }
+  if(c&&c.file)box.appendChild(el('a','افتح الملف للتعديل',{'class':'link',href:'https://docs.google.com/document/d/'+c.file+'/edit',target:'_blank',rel:'noopener'}));
   var test=el('button','جرّب الكود',{'class':'link'});
-  var u=el('input','',{placeholder:'اسم المستخدم',autocomplete:'off'});u.value=a.user;
-  var w=el('input','',{type:'password',autocomplete:'new-password',placeholder:a.hasPass?'كلمة المرور محفوظة، اكتب لتغييرها':'كلمة المرور'});
+  var u=el('input','',{placeholder:'اسم المستخدم','aria-label':'اسم المستخدم',autocomplete:'off'});u.value=a.user;
+  var w=el('input','',{type:'password',autocomplete:'new-password','aria-label':'كلمة المرور',placeholder:a.hasPass?'كلمة المرور محفوظة، اكتب لتغييرها':'كلمة المرور'});
+  var f=null;
+  if(c&&!c.file)f=el('input','',{placeholder:'رابط ملف الحساب','aria-label':'رابط ملف الحساب',autocomplete:'off'});
   var save=el('button','حفظ');
   var s=el('p','',{role:'status'});
   function run(btn,name,args){
     btn.disabled=true;s.textContent='لحظة...';
     call(name,[token].concat(args)).then(function(r){
       btn.disabled=false;
-      if(r.error&&r.error.indexOf('غير مسموح')===0){signIn('انتهت الجلسة، سجّل دخولك مرة ثانية');return}
+      if(denied(r))return;
       s.textContent=r.msg||r.error;
     },function(){btn.disabled=false;s.textContent='ما تم، حاول مرة ثانية.'});
   }
   test.onclick=function(){run(test,'adm_test',[a.email])};
-  save.onclick=function(){run(save,'adm_save',[a.email,u.value,w.value])};
-  [test,u,w,save,s].forEach(function(e){box.appendChild(e)});
+  save.onclick=function(){run(save,'adm_save',[a.email,u.value,w.value,f?f.value:''])};
+  [test,u,w,f,save,s].forEach(function(e){if(e)box.appendChild(e)});
   return box;
 }
 
