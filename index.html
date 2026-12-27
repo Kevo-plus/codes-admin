@@ -21,6 +21,11 @@ h3{margin:22px 0 4px;color:#ffcf4d}
 button.off{background:none;border:1px solid #6b5220;color:#f4ecd8;font-weight:400}
 .issue{color:#ff9d7a;margin:4px 0}
 .fine{color:#9be29b;margin:4px 0}
+small{display:block;margin-top:8px;color:#a49c88}
+.row{display:flex;gap:6px;align-items:center}
+.row input{flex:1;min-width:0}
+.row button{padding:8px 10px;font-size:14px}
+[hidden]{display:none!important}
 #g{display:flex;justify-content:center;margin:24px 0}
 </style>
 </head>
@@ -194,11 +199,24 @@ function card(a){
   }
   if(c&&c.file)box.appendChild(el('a','افتح الملف للتعديل',{'class':'link',href:'https://docs.google.com/document/d/'+c.file+'/edit',target:'_blank',rel:'noopener'}));
   var test=el('button','جرّب الكود',{'class':'link'});
-  var u=el('input','',{placeholder:'اسم المستخدم','aria-label':'اسم المستخدم',autocomplete:'off'});u.value=a.user;
-  var w=el('input','',{type:'password',autocomplete:'new-password','aria-label':'كلمة المرور',placeholder:a.hasPass?'كلمة المرور محفوظة، اكتب لتغييرها':'كلمة المرور'});
+  var save=el('button','حفظ');save.hidden=true;
+  function field(label,value){
+    var row=el('div','',{'class':'row'});
+    var i=el('input','',{'aria-label':label,placeholder:'ما انضاف',autocomplete:'off',spellcheck:'false'});
+    i.value=value||'';i.readOnly=true;i.style.webkitTextSecurity='disc';
+    var see=el('button','إظهار',{'class':'off'});
+    see.onclick=function(){var hide=see.textContent==='إخفاء';i.style.webkitTextSecurity=hide?'disc':'none';see.textContent=hide?'إظهار':'إخفاء'};
+    var edit=el('button','تغيير',{'class':'off'});
+    edit.onclick=function(){i.readOnly=false;i.style.webkitTextSecurity='none';see.textContent='إخفاء';save.hidden=false;i.focus();i.select()};
+    [i,see,edit].forEach(function(e){row.appendChild(e)});
+    box.appendChild(el('small',label));box.appendChild(row);
+    return i;
+  }
+  var u=field('اسم المستخدم',a.user);
+  var w=field('كلمة المرور',a.pass);
   var f=null;
   if(c&&!c.file)f=el('input','',{placeholder:'رابط ملف الحساب','aria-label':'رابط ملف الحساب',autocomplete:'off'});
-  var save=el('button','حفظ');
+  if(f){save.hidden=false;box.appendChild(f)}
   var s=el('p','',{role:'status'});
   function run(btn,name,args){
     btn.disabled=true;s.textContent='لحظة...';
@@ -210,7 +228,7 @@ function card(a){
   }
   test.onclick=function(){run(test,'adm_test',[a.email])};
   save.onclick=function(){run(save,'adm_save',[a.email,u.value,w.value,f?f.value:''])};
-  [test,u,w,f,save,s].forEach(function(e){if(e)box.appendChild(e)});
+  [save,test,s].forEach(function(e){box.appendChild(e)});
   return box;
 }
 
