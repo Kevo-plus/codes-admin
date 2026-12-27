@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>KEVO - لوحتي</title>
+<style>
+:root{--bg:#000;--ink:#ffcf4d;--line:#6b5220}
+html[data-theme=light]{--bg:#f6f2e7;--ink:#6b4a00;--line:#dcc98f}
+html,body{margin:0;height:100%;background:var(--bg);font-family:Tajawal,system-ui,sans-serif}
+body{display:flex;flex-direction:column}
+nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px;border-bottom:1px solid var(--line)}
+button{font:700 15px/1 Tajawal,system-ui,sans-serif;padding:11px 16px;border-radius:10px 3px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:linear-gradient(135deg,#ffe08a,#f2a900);color:#140e00;border-color:transparent}
+iframe{flex:1;width:100%;border:0}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<nav>
+<button data-p="c">صفحة العميل</button>
+<button data-p="a">صفحة الإدارة</button>
+<button data-p="d">بيانات الحسابات</button>
+</nav>
+<script>
+var URLS={c:'https://codes.kevoplus.com/',a:'./',d:'./'},EN={c:'Customer page',a:'Admin page',d:'Account data'},frames={},now;
+var buttons=[].slice.call(document.querySelectorAll('[data-p]'));
+var AR={};buttons.forEach(function(b){AR[b.dataset.p]=b.textContent});
+function look(){
+  var t='dark',l='ar';
+  try{t=localStorage.getItem('kevo-theme')||t;l=localStorage.getItem('kevo-lang')||l}catch(e){}
+  document.documentElement.setAttribute('data-theme',t);
+  document.documentElement.dir=l==='en'?'ltr':'rtl';document.documentElement.lang=l;
+  buttons.forEach(function(b){b.textContent=(l==='en'?EN:AR)[b.dataset.p]});
+}
+// تبويب البيانات: نفس صفحة الإدارة للمشاهدة بس، بدون أزرار التعديل
+function viewOnly(f){
+  var d=f.contentDocument,s=d.createElement('style');
+  s.textContent='.box>a,.box>button,.box>input,.box>.issue,.box>.fine,.box>p[role=status],.row button:nth-of-type(3),.tools>a.btn,.tools>a.btn+button:not(.off){display:none!important}';
+  d.head.appendChild(s);
+}
+function show(k){
+  if(!frames[k]){
+    var f=document.createElement('iframe');
+    f.title=AR[k];f.allow='clipboard-write; identity-credentials-get';
+    if(k==='d')f.onload=function(){viewOnly(f)};
+    f.src=URLS[k];frames[k]=f;document.body.appendChild(f);
+  }
+  now=k;
+  for(var n in frames)frames[n].hidden=n!==k;
+  buttons.forEach(function(b){b.setAttribute('aria-pressed',b.dataset.p===k)});
+  try{sessionStorage.setItem('tab',k)}catch(e){}
+}
+buttons.forEach(function(b){b.onclick=function(){show(b.dataset.p)}});
+addEventListener('storage',look);
+look();
+var last;try{last=sessionStorage.getItem('tab')}catch(e){}
+show(URLS[last]?last:'c');
+</script>
+</body>
+</html>
