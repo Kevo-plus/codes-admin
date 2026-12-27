@@ -173,7 +173,11 @@ function fill(body){
   if(filter==='unlinked'){
     var loose=unlinked.filter(shown);
     if(!loose.length)body.appendChild(el('p','ما فيه إيميلات غير مربوطة'));
-    loose.forEach(function(a){body.appendChild(card(a))});
+    var spares=loose.filter(function(a){return a.spare});
+    loose.forEach(function(a){
+      if(a===spares[0])body.appendChild(el('h3','إيميلات غير مستخدمة ('+spares.length+')'));
+      body.appendChild(card(a));
+    });
     return;
   }
   var seen=accounts.filter(shown);
@@ -204,7 +208,21 @@ function hideable(label,value,into){
   return {input:i,see:see,row:row};
 }
 
+function spareCard(a){
+  var box=el('div','',{'class':'box'});
+  var p=el('p');p.appendChild(el('b','غير مستخدم'));box.appendChild(p);
+  hideable('الإيميل',a.email,box);
+  ['اسم المستخدم','كلمة المرور'].forEach(function(label){
+    var x=hideable(label,'',box);
+    x.input.placeholder='غير متوفر';
+    x.row.querySelectorAll('button').forEach(function(b){b.disabled=true});
+  });
+  box.appendChild(el('a','اربط الإيميل',{'class':'link',href:auth}));
+  return box;
+}
+
 function card(a){
+  if(a.spare)return spareCard(a);
   var c=a.check, box=el('div','',{'class':'box'});
   var p=el('p');p.appendChild(el('b',a.names||'ما هو في جدول المنتجات',{dir:'auto'}));box.appendChild(p);
   if(a.num&&accounts.concat(unlinked).filter(function(x){return x.names===a.names}).length>1)p.appendChild(el('small','رقم '+a.num));
