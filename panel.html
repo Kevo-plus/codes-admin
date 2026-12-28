@@ -37,6 +37,7 @@ small{display:block;margin-top:8px;color:#a49c88}
 .data-tools.tools{max-width:560px}
 @media(max-width:860px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr)}}
+#kv-bar>#kv-data{order:3}@media(max-width:480px){#kv-bar>#kv-data{order:5}}
 </style>
 </head>
 <body>
@@ -94,9 +95,17 @@ function denied(r){
   return false;
 }
 
+// زر جدول البيانات: رابطه يجي من السكربت بعد دخول المالك فقط
+function sheetBtn(url){
+  var b=document.getElementById('kv-data'),wa=document.getElementById('kv-wa');
+  if(b)b.remove();
+  if(DATA||!wa||String(url||'').indexOf('https://docs.google.com/spreadsheets/')!==0)return;
+  wa.parentNode.insertBefore(el('a','جدول البيانات',{id:'kv-data',href:url,target:'_blank',rel:'noopener noreferrer'}),wa.nextSibling);
+}
 function load(note){
   call('adm_list',[token]).then(function(r){
-    if(r.error){signIn(r.error);return}
+    if(r.error){sheetBtn('');signIn(r.error);return}
+    sheetBtn(r.sheet);
     accounts=r.accounts;auth=r.auth;checked=false;
     unlinked=(r.unlinked||[]).map(function(a){a.unlinked=true;return a});
     msg.textContent=note||'';
