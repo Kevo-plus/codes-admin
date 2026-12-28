@@ -119,13 +119,17 @@ function load(note){
   },fail);
 }
 
+// لو بدأت تعدّل في بطاقة، الفحص اللي في الخلفية ما يمسح كتابتك
+var typed=false;
+function bgRender(){if(!typed)render()}
+document.addEventListener('input',function(e){if(e.target.type!=='search')typed=true},true);
 function refresh(note){
   if(busy)return;
   busy=true;checked=false;msg.textContent='أفحص كل الإيميلات، تاخذ أقل من دقيقة...';
   call('adm_fill',[token]).then(function(r){
     var f=r.filled||{},n=r.nums||{};
     accounts.concat(unlinked).forEach(function(a){var k=a.email.toLowerCase(),v=f[k];if(v){a.user=v.user;a.pass=v.pass}if(n[k])a.num=n[k]});
-    render();
+    bgRender();
   },function(){}).then(function(){return DATA?null:call('adm_check',[token])}).then(function(r){
     if(DATA){busy=false;msg.textContent='';return}
     busy=false;
@@ -135,7 +139,7 @@ function refresh(note){
     accounts.forEach(function(a){a.check=by[a.email]});
     checked=true;
     msg.textContent=note||'';
-    render();
+    bgRender();
   },function(){busy=false;msg.textContent='ما تم الفحص، اضغط «حدّث الكل» مرة ثانية.'});
 }
 
@@ -239,6 +243,7 @@ function render(){
   if(DATA){renderData();return}
   // الفحص في الخلفية ما يمسح نموذج «منتج جديد» وأنت تعبيه
   if(document.getElementById('np'))return;
+  typed=false;
   list.textContent='';
   var tools=el('div','',{'class':'tools'});
   var re=el('button','حدّث الكل');re.onclick=function(){refresh()};
@@ -393,7 +398,7 @@ function card(a){
   function field(label,value){
     var x=hideable(label,value,box), i=x.input;
     var edit=el('button','تغيير',{'class':'off'});
-    edit.onclick=function(){i.readOnly=false;i.style.webkitTextSecurity='none';fadeText(i);x.see.textContent='إخفاء';save.hidden=false;i.focus();i.select()};
+    edit.onclick=function(){typed=true;i.readOnly=false;i.style.webkitTextSecurity='none';fadeText(i);x.see.textContent='إخفاء';save.hidden=false;i.focus();i.select()};
     x.row.appendChild(edit);
     return i;
   }
