@@ -29,8 +29,10 @@ small{display:block;margin-top:8px;color:#a49c88}
 .row button{padding:8px 10px;font-size:14px}
 [hidden]{display:none!important}
 #g{display:flex;justify-content:center;margin:24px 0}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:1100px;margin:14px auto}
-.grid .box{max-width:none;margin:0}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;max-width:1280px;margin:14px auto}
+@media(max-width:1000px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.grid .box{max-width:none;margin:0;min-width:0}
+.grid .row button{padding:8px 7px}
 .count{color:#a49c88;margin:8px 0}
 .data-tools.tools{max-width:560px}
 @media(max-width:860px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -206,7 +208,7 @@ function renderData(){
   tools.appendChild(q);
   [['all','كل الحسابات'],['shared','مشترك'],['private','خاص'],['spare','غير مستخدم']].forEach(function(f){
     var b=el('button',f[1],{'class':filter===f[0]?'':'off'});
-    b.onclick=function(){filter=f[0];renderData()};
+    b.onclick=function(){filter=f[0];if(window.kvSmooth)kvSmooth(renderData);else renderData()};
     tools.appendChild(b);
   });
   list.appendChild(tools);
@@ -235,7 +237,7 @@ function render(){
   tools.appendChild(q);
   [['all','الكل'],['shared','مشترك'],['private','خاص'],['unlinked','غير مربوط ('+unlinked.length+')']].forEach(function(f){
     var b=el('button',f[1],{'class':filter===f[0]?'':'off'});
-    b.onclick=function(){filter=f[0];render()};
+    b.onclick=function(){filter=f[0];if(window.kvSmooth)kvSmooth(render);else render()};
     tools.appendChild(b);
   });
   list.appendChild(tools);
@@ -271,12 +273,15 @@ function fill(body){
   rest.forEach(function(a){body.appendChild(card(a))});
 }
 
+// النص يطلع بنعومة لما ينكشف أو ينخفي
+function fadeText(i){if(i.animate)i.animate([{color:'transparent'},{color:getComputedStyle(i).color}],{duration:320,easing:'ease'})}
+
 function hideable(label,value,into){
   var row=el('div','',{'class':'row'});
   var i=el('input','',{'aria-label':label,placeholder:'ما انضاف',autocomplete:'off',spellcheck:'false'});
   i.value=value||'';i.readOnly=true;i.style.webkitTextSecurity='disc';
   var see=el('button','إظهار',{'class':'off'});
-  see.onclick=function(){var hide=i.style.webkitTextSecurity==='none';i.style.webkitTextSecurity=hide?'disc':'none';see.textContent=hide?'إظهار':'إخفاء'};
+  see.onclick=function(){var hide=i.style.webkitTextSecurity==='none';i.style.webkitTextSecurity=hide?'disc':'none';see.textContent=hide?'إظهار':'إخفاء';fadeText(i)};
   var copy=el('button','نسخ',{'class':'off'});
   copy.onclick=function(){
     navigator.clipboard.writeText(i.value).then(function(){copy.textContent='تم'},function(){i.style.webkitTextSecurity='none';see.textContent='إخفاء';i.select();copy.textContent='انسخ يدويًا'});
@@ -311,7 +316,7 @@ function card(a){
   function field(label,value){
     var x=hideable(label,value,box), i=x.input;
     var edit=el('button','تغيير',{'class':'off'});
-    edit.onclick=function(){i.readOnly=false;i.style.webkitTextSecurity='none';x.see.textContent='إخفاء';save.hidden=false;i.focus();i.select()};
+    edit.onclick=function(){i.readOnly=false;i.style.webkitTextSecurity='none';fadeText(i);x.see.textContent='إخفاء';save.hidden=false;i.focus();i.select()};
     x.row.appendChild(edit);
     return i;
   }
