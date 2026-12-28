@@ -295,7 +295,7 @@ function newForm(){
   var type=el('select');[['shared','مشترك'],['private','خاص']].forEach(function(x){type.appendChild(el('option',x[1],{value:x[0]}))});
   field('type','نوع الحساب',type);
   field('price','السعر الأساسي',input('text',{inputmode:'decimal'}));
-  field('sale','السعر بعد الخصم (اختياري)',input('text',{inputmode:'decimal'}));
+  field('sale','السعر بعد الخصم',input('text',{inputmode:'decimal'}));
   field('cost','سعر التكلفة',input('text',{inputmode:'decimal'}));
   field('games','الألعاب المشمولة (كل لعبة بسطر)',el('textarea','',{rows:'4',dir:'auto'}));
   field('image','صورة اللعبة',input('file',{accept:'image/png,image/jpeg,image/webp'}));
@@ -307,6 +307,7 @@ function newForm(){
     e.preventDefault();
     var file=inputs.image.files[0],d={};
     ['email','user','pass','name','type','price','sale','cost','games'].forEach(function(k){d[k]=inputs[k].value});
+    if(['email','user','pass','name','price','sale','cost','games'].some(function(k){return !d[k].trim()})){note.textContent='عبّ كل الخانات، كلها إجبارية.';return}
     if(!file){note.textContent='ارفع صورة اللعبة.';return}
     save.disabled=back.disabled=true;note.textContent='أحفظ... لا تقفل الصفحة';
     shrink(file).then(function(img){d.image=img;return call('adm_new',[token,d])}).then(function(r){
