@@ -53,6 +53,8 @@ small{display:block;margin-top:8px;color:#a49c88}
 </main>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
+// ما تنفتح داخل موقع غريب (اللوحة المجمعة من نفس الرابط مسموحة)
+if(top!==self){var same=false;try{same=top.location.origin===location.origin}catch(e){}if(!same){document.documentElement.textContent='';throw new Error('framed')}}
 var API='https://script.google.com/macros/s/AKfycbyOKmnNLiHnFAAFaNbDu-tRU3nocT_xERuoT3x6K4OF8bQaSElMBizRIef1bft9W1D9/exec';
 var token=sessionStorage.getItem('t'), clientId;
 var msg=document.getElementById('msg'), list=document.getElementById('list'), g=document.getElementById('g');
