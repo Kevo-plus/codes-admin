@@ -112,13 +112,33 @@ function load(note){
   call('adm_list',[token]).then(function(r){
     if(r.error){sheetBtn('');signIn(r.error);return}
     sheetBtn(r.sheet);
-    accounts=r.accounts;auth=r.auth;checked=false;
+    accounts=r.accounts;auth=r.auth;human=r.human;checked=false;
     unlinked=(r.unlinked||[]).map(function(a){a.unlinked=true;return a});
     msg.textContent=note||'';
     render();refresh(note);
   },fail);
 }
 
+// «أنا مو روبوت»: المفتاح ينرسل للسكربت بس، وما ينحفظ في الصفحة
+var human;
+function setHuman(value,button){
+  button.disabled=true;
+  call('adm_human',[token,value]).then(function(r){
+    button.disabled=false;
+    if(denied(r))return;
+    msg.textContent=r.msg||r.error;
+    if(r.msg){human=!!value;typed=false;render()}
+  },function(){button.disabled=false;fail()});
+}
+function humanBox(){
+  var box=el('div','',{'class':'box'});
+  box.appendChild(el('div','تحقق «أنا مو روبوت»: الصق المفتاح السري من Cloudflare'));
+  var i=el('input','',{type:'password',placeholder:'المفتاح السري','aria-label':'المفتاح السري',autocomplete:'new-password'});
+  var ok=el('button','فعّل التحقق');
+  ok.onclick=function(){if(i.value.trim())setHuman(i.value.trim(),ok)};
+  box.appendChild(i);box.appendChild(ok);
+  return box;
+}
 // لو بدأت تعدّل في بطاقة، الفحص اللي في الخلفية ما يمسح كتابتك
 var typed=false;
 function bgRender(){if(!typed)render()}
@@ -264,9 +284,11 @@ function render(){
     tools.appendChild(b);
   });
   list.appendChild(tools);
+  if(human===false)list.appendChild(humanBox());
   var body=el('div');list.appendChild(body);
   q.oninput=function(){query=q.value.trim().toLowerCase();fill(body)};
   fill(body);
+  if(human){var off=el('button','إيقاف تحقق «أنا مو روبوت»',{'class':'link'});off.onclick=function(){setHuman('',off)};list.appendChild(off)}
   var out=el('button','خروج',{'class':'link'});
   out.onclick=function(){google.accounts.id.disableAutoSelect();signIn()};
   list.appendChild(out);
