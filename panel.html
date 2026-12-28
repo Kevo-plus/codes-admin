@@ -235,6 +235,8 @@ function renderData(){
 
 function render(){
   if(DATA){renderData();return}
+  // الفحص في الخلفية ما يمسح نموذج «منتج جديد» وأنت تعبيه
+  if(document.getElementById('np'))return;
   list.textContent='';
   var tools=el('div','',{'class':'tools'});
   var re=el('button','حدّث الكل');re.onclick=function(){refresh()};
@@ -301,7 +303,7 @@ function newForm(){
   field('image','صورة اللعبة',input('file',{accept:'image/png,image/jpeg,image/webp'}));
   var save=el('button','حفظ',{type:'submit'}),back=el('button','رجوع',{type:'button','class':'off'});
   var note=el('p','',{role:'status'});
-  back.onclick=function(){load()};
+  back.onclick=function(){list.textContent='';load()};
   f.appendChild(save);f.appendChild(back);f.appendChild(note);
   f.onsubmit=function(e){
     e.preventDefault();
