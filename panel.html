@@ -38,6 +38,10 @@ small{display:block;margin-top:8px;color:#a49c88}
 @media(max-width:860px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr)}}
 #kv-bar>#kv-data{order:3}@media(max-width:480px){#kv-bar>#kv-data{order:5}}
+#np{max-width:400px;margin:14px auto;text-align:right}
+#np label{display:block;margin-top:8px;color:#a49c88;font-size:14px}
+#np select,#np textarea{display:block;box-sizing:border-box;width:100%;margin:8px 0;padding:12px;font:inherit;font-size:16px;text-align:center;background:#000;color:#f4ecd8;border:1px solid #3d3218;border-radius:10px 3px}
+#np input[dir=auto]{direction:inherit}
 </style>
 </head>
 <body>
@@ -236,6 +240,7 @@ function render(){
   var re=el('button','حدّث الكل');re.onclick=function(){refresh()};
   tools.appendChild(re);
   tools.appendChild(el('a','+ ربط إيميل جديد',{'class':'btn',href:auth,target:'_top'}));
+  var add=el('button','+ منتج جديد');add.onclick=newForm;tools.appendChild(add);
   var diff=accounts.filter(differs);
   if(diff.length){
     var all=el('button','اعتمد اللي في الملفات ('+diff.length+')');
@@ -256,6 +261,64 @@ function render(){
   var out=el('button','خروج',{'class':'link'});
   out.onclick=function(){google.accounts.id.disableAutoSelect();signIn()};
   list.appendChild(out);
+}
+
+// منتج جديد: يحفظ كل شي من مكان واحد. التحقق الحقيقي في السكربت
+function shrink(file){
+  return new Promise(function(ok,no){
+    var img=new Image(),url=URL.createObjectURL(file);
+    img.onload=function(){
+      var k=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement('canvas');
+      c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+      var x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',.9));
+    };
+    img.onerror=no;img.src=url;
+  });
+}
+function newForm(){
+  list.textContent='';msg.textContent='';
+  var f=el('form','',{id:'np','class':'box',autocomplete:'off',novalidate:''}),inputs={};
+  f.appendChild(el('h3','منتج جديد'));
+  function field(key,text,node){
+    var l=el('label',text,{for:'np-'+key});node.id='np-'+key;inputs[key]=node;
+    f.appendChild(l);f.appendChild(node);return node;
+  }
+  function input(type,extra){var a={type:type};for(var k in extra||{})a[k]=extra[k];return el('input','',a)}
+  field('email','إيميل الحساب',input('email'));
+  field('user','اسم المستخدم',input('text',{autocapitalize:'off',spellcheck:'false'}));
+  var pass=field('pass','كلمة المرور',input('password',{autocomplete:'new-password'}));
+  var eye=el('button','إظهار',{type:'button','class':'off'});
+  eye.onclick=function(){var hidden=pass.type==='password';pass.type=hidden?'text':'password';eye.textContent=hidden?'إخفاء':'إظهار'};
+  f.appendChild(eye);
+  field('name','اسم المنتج',input('text',{dir:'auto'}));
+  var type=el('select');[['shared','مشترك'],['private','خاص']].forEach(function(x){type.appendChild(el('option',x[1],{value:x[0]}))});
+  field('type','نوع الحساب',type);
+  field('price','السعر الأساسي',input('text',{inputmode:'decimal'}));
+  field('sale','السعر بعد الخصم (اختياري)',input('text',{inputmode:'decimal'}));
+  field('cost','سعر التكلفة',input('text',{inputmode:'decimal'}));
+  field('games','الألعاب المشمولة (كل لعبة بسطر)',el('textarea','',{rows:'4',dir:'auto'}));
+  field('image','صورة اللعبة',input('file',{accept:'image/png,image/jpeg,image/webp'}));
+  var save=el('button','حفظ',{type:'submit'}),back=el('button','رجوع',{type:'button','class':'off'});
+  var note=el('p','',{role:'status'});
+  back.onclick=function(){load()};
+  f.appendChild(save);f.appendChild(back);f.appendChild(note);
+  f.onsubmit=function(e){
+    e.preventDefault();
+    var file=inputs.image.files[0],d={};
+    ['email','user','pass','name','type','price','sale','cost','games'].forEach(function(k){d[k]=inputs[k].value});
+    if(!file){note.textContent='ارفع صورة اللعبة.';return}
+    save.disabled=back.disabled=true;note.textContent='أحفظ... لا تقفل الصفحة';
+    shrink(file).then(function(img){d.image=img;return call('adm_new',[token,d])}).then(function(r){
+      back.disabled=false;
+      if(r.error){note.textContent=r.error;save.disabled=false;return}
+      note.textContent=r.msg;f.reset();
+      [['افتح المنتج في سلة',r.product,'https://s.salla.sa/'],['افتح ملف الحساب',r.doc,'https://docs.google.com/document/']].forEach(function(x){
+        if(String(x[1]||'').indexOf(x[2])===0)note.appendChild(el('a',x[0],{'class':'link',href:x[1],target:'_blank',rel:'noopener noreferrer'}));
+      });
+    }).catch(function(){back.disabled=false;save.disabled=false;note.textContent='ما وصلني رد. شيّك منتجات سلة قبل ما تعيد.'});
+  };
+  list.appendChild(f);
 }
 
 function fill(body){
