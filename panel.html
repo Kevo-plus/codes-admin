@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="strict-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://accounts.google.com/gsi/client https://codes.kevoplus.com/kevo-ui.js; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src https://script.google.com/macros/s/ https://script.googleusercontent.com https://accounts.google.com/gsi/; img-src 'self' data: blob: https://cdn.files.salla.network https://i.ytimg.com https://*.googleusercontent.com; frame-src https://accounts.google.com/gsi/ https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'">
 <link rel="icon" type="image/png" href="https://cdn.files.salla.network/theme/3549500/95fe896e-9de7-429f-a80e-daf849dd3dd8-original.png">
 <link rel="apple-touch-icon" href="https://cdn.files.salla.network/theme/3549500/ff63c267-c9d9-4698-9fc1-509610f45602-original.png">
 <title>KEVO Admin</title>
@@ -461,6 +462,19 @@ function card(a){
   if(c&&c.file)box.appendChild(el('a','افتح الملف للتعديل',{'class':'link',href:'https://docs.google.com/document/d/'+c.file+'/edit',target:'_blank',rel:'noopener'}));
   return box;
 }
+
+// الخروج من تبويب يقفل الثاني معه، والدخول من واحد يكفي للاثنين
+addEventListener('storage',function(e){
+  if(e.storageArea!==sessionStorage||e.key!=='t')return;
+  if(!e.newValue){if(token)signIn();return}
+  if(!token&&clientId){token=e.newValue;g.textContent='';start()}
+});
+// بعد ساعة تنتهي صلاحية الدخول، فتنمسح البيانات من الشاشة. لو فيه كتابة ما انحفظت ننتظر نص ساعة زيادة
+setInterval(function(){
+  if(!token)return;
+  var end=0;try{end=JSON.parse(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).exp*1000}catch(e){}
+  if(Date.now()>end+(typed||document.getElementById('np')?1800000:0))signIn('انتهت الجلسة، سجّل دخولك مرة ثانية');
+},30000);
 
 var saved=localStorage.getItem('cid');
 (saved?Promise.resolve({clientId:saved}):call('adm_config')).then(function(r){
