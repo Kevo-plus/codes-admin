@@ -72,6 +72,8 @@ function fail(){msg.textContent='صار خلل، حدّث الصفحة.'}
 
 function signIn(note){
   token=null;sessionStorage.removeItem('t');list.textContent='';
+  // الخروج يمسح البيانات من الذاكرة، عشان رد متأخر من الفحص ما يعيد عرضها
+  accounts=[];unlinked=[];auth='';checked=false;typed=false;busy=false;sheetBtn('');
   msg.textContent=note||'سجّل دخولك بحساب المتجر';
   if(!window.google){setTimeout(function(){signIn(note)},200);return}
   google.accounts.id.initialize({client_id:clientId,callback:function(r){
@@ -109,7 +111,9 @@ function sheetBtn(url){
   wa.parentNode.insertBefore(el('a','جدول البيانات',{id:'kv-data',href:url,target:'_blank',rel:'noopener noreferrer'}),wa.nextSibling);
 }
 function load(note){
+  var mine=token;
   call('adm_list',[token]).then(function(r){
+    if(token!==mine)return;
     if(r.error){sheetBtn('');signIn(r.error);return}
     sheetBtn(r.sheet);
     accounts=r.accounts;auth=r.auth;human=r.human;checked=false;
@@ -145,12 +149,15 @@ function bgRender(){if(!typed)render()}
 document.addEventListener('input',function(e){if(e.target.type!=='search')typed=true},true);
 function refresh(note){
   if(busy)return;
+  var mine=token;
   busy=true;checked=false;msg.textContent='أفحص كل الإيميلات، تاخذ أقل من دقيقة...';
   call('adm_fill',[token]).then(function(r){
+    if(token!==mine)return;
     var f=r.filled||{},n=r.nums||{};
     accounts.concat(unlinked).forEach(function(a){var k=a.email.toLowerCase(),v=f[k];if(v){a.user=v.user;a.pass=v.pass}if(n[k])a.num=n[k]});
     bgRender();
-  },function(){}).then(function(){return DATA?null:call('adm_check',[token])}).then(function(r){
+  },function(){}).then(function(){return DATA||token!==mine?null:call('adm_check',[token])}).then(function(r){
+    if(token!==mine)return;
     if(DATA){busy=false;msg.textContent='';return}
     busy=false;
     if(denied(r))return;
